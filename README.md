@@ -8,7 +8,21 @@ Every QQQ request authenticates and builds a `QSession` containing security keys
 
 ## Project Status
 
-**0.1.0-SNAPSHOT** -- under active development. API may change before 1.0.
+**0.1.0** is the first published release line (release candidates publish as
+`0.1.0-RC.N`). API may change before 1.0. See [CHANGELOG.md](CHANGELOG.md).
+
+## Compatibility
+
+| qbit-session-store | QQQ core (`qqq-bom-pom`) | qbit-redis (optional, `SHARED_REDIS` only) |
+|--------------------|--------------------------|--------------------------------------------|
+| 0.1.0 line         | 4.1.0-RC.22 or later 4.1 | 0.1.0-RC.1 or later 0.1                    |
+
+The `SHARED_REDIS` provider and application-scoped registration call
+`QSessionStoreRegistry.getInstance(QInstance)` and `clearIfSame`, which core
+added after 4.1.0-RC.21; this QBit does not compile against RC.21 or earlier.
+Artifacts publish to the Gitea Maven registry
+(`https://git.kof22.com/api/packages/QRun-IO/maven`), which requires an
+authenticated read.
 
 ## Features
 
@@ -35,7 +49,7 @@ Add the dependency to your project:
 <dependency>
    <groupId>com.kingsrook.qbits</groupId>
    <artifactId>qbit-session-store</artifactId>
-   <version>0.1.0-SNAPSHOT</version>
+   <version>0.1.0</version>
 </dependency>
 ```
 
@@ -226,6 +240,26 @@ provider.remove(sessionUuid);
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## Releasing
+
+Versions are computed by the shared `KofTwentyTwo/ci-workflows` Maven workflow
+(`.gitea/workflows/build.yaml`) from what is pushed; the `revision` property on
+`develop` stays `0.1.0-SNAPSHOT` and is never hand-edited for a release.
+
+| Push                       | Published version        | Side effects                                                  |
+|----------------------------|--------------------------|---------------------------------------------------------------|
+| `develop`                  | `0.1.0-SNAPSHOT`         | none                                                          |
+| branch `release/0.1`       | `0.1.0-RC.1`, `RC.2`, .. | commits "Bump version to X [skip ci]" to the branch, tags `vX` |
+| tag `v0.1.0`               | `0.1.0`                  | pushes the version bump to `main`                             |
+| tag `publish-<name>`       | `0.1.0-<feature>-<sha>-SNAPSHOT` | none                                                  |
+
+To cut the first release: merge this release preparation into `develop`, create
+`release/0.1` from `develop` and push it (publishes `0.1.0-RC.1`), qualify the
+candidate, then tag the bumped `release/0.1` head `v0.1.0` and push the tag
+(publishes `0.1.0`). Merge `release/0.1` back into `develop`; the workflow then
+advances `develop` to `0.2.0-SNAPSHOT`. Record the date in `CHANGELOG.md` when
+tagging. GitHub is a read-only shadow; never push there.
 
 ## License
 
