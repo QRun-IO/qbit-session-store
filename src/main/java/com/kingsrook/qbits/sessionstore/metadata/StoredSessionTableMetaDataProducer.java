@@ -22,12 +22,19 @@ import com.kingsrook.qbits.sessionstore.model.StoredSession;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
 import com.kingsrook.qqq.backend.core.model.metadata.fields.QFieldMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.fields.QFieldType;
+import com.kingsrook.qqq.backend.core.model.metadata.permissions.DenyBehavior;
+import com.kingsrook.qqq.backend.core.model.metadata.permissions.PermissionLevel;
+import com.kingsrook.qqq.backend.core.model.metadata.permissions.QPermissionRules;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.UniqueKey;
 
 
 /*******************************************************************************
  ** Metadata producer for the StoredSession table.
+ **
+ ** The table is internal: hidden, and protected by its own permission set that no
+ ** role is given (the provider reads and writes it as the system user).  Its rows
+ ** are session-key digests and id-free envelopes, never session ids.
  *******************************************************************************/
 public class StoredSessionTableMetaDataProducer
 {
@@ -42,6 +49,11 @@ public class StoredSessionTableMetaDataProducer
       QTableMetaData table = new QTableMetaData()
          .withName(tableName)
          .withLabel("Stored Session")
+         .withIsHidden(true)
+         .withPermissionRules(new QPermissionRules()
+            .withLevel(PermissionLevel.READ_INSERT_EDIT_DELETE_PERMISSIONS)
+            .withPermissionBaseName(tableName)
+            .withDenyBehavior(DenyBehavior.HIDDEN))
          .withBackendName(config.getBackendName())
          .withPrimaryKeyField(StoredSession.FIELD_ID)
          .withRecordLabelFormat("%s")
@@ -49,10 +61,10 @@ public class StoredSessionTableMetaDataProducer
          .withUniqueKey(new UniqueKey(StoredSession.FIELD_SESSION_UUID))
          .withField(new QFieldMetaData(StoredSession.FIELD_ID, QFieldType.INTEGER).withIsEditable(false))
          .withField(new QFieldMetaData(StoredSession.FIELD_SESSION_UUID, QFieldType.STRING)
-            .withLabel("Session UUID")
+            .withLabel("Session Key (digest)")
             .withIsRequired(true)
             .withIsEditable(false)
-            .withMaxLength(36))
+            .withMaxLength(64))
          .withField(new QFieldMetaData(StoredSession.FIELD_USER_ID, QFieldType.STRING)
             .withLabel("User ID")
             .withIsEditable(false))
