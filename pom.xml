@@ -21,6 +21,7 @@
       <revision>0.2.0-SNAPSHOT</revision>
       <maven.compiler.source>21</maven.compiler.source>
       <maven.compiler.target>21</maven.compiler.target>
+      <argLine></argLine>
       <jedis.version>7.2.0</jedis.version>
       <!-- Published QQQ 4.1 core. 4.1.0-RC.22 is the first release-line core that carries
            QSessionStoreRegistry.getInstance(QInstance) and clearIfSame, which the
@@ -185,8 +186,6 @@
                   <exclude>**/*IntegrationTest.java</exclude>
                   <exclude>**/*IT.java</exclude>
                </excludes>
-               <!-- PostgreSQL instants (TableBasedSessionStorePostgresIT) are only correct under a UTC JVM -->
-               <argLine>-Duser.timezone=UTC</argLine>
             </configuration>
          </plugin>
          <plugin>
@@ -199,6 +198,9 @@
                   <include>**/*IntegrationTest.java</include>
                   <include>**/*IT.java</include>
                </includes>
+               <!-- PostgreSQL instants (TableBasedSessionStorePostgresIT) are only correct under a UTC JVM.
+                    @{argLine} keeps the JaCoCo agent that prepare-agent puts in the argLine property. -->
+               <argLine>@{argLine} -Duser.timezone=UTC</argLine>
             </configuration>
             <executions>
                <execution>
