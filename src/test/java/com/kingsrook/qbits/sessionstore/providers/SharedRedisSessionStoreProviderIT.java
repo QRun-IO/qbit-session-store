@@ -28,6 +28,7 @@ import com.kingsrook.qbits.sessionstore.QSessionStoreProviderType;
 import com.kingsrook.qbits.sessionstore.QSessionStoreQBitConfig;
 import com.kingsrook.qbits.sessionstore.QSessionStoreQBitContext;
 import com.kingsrook.qbits.sessionstore.QSessionStoreQBitProducer;
+import com.kingsrook.qbits.sessionstore.SessionCodec;
 import com.kingsrook.qbits.sessionstore.SharedRedisSessionStoreRuntimeService;
 import com.kingsrook.qbits.sessionstore.SharedRedisSessionStoreSettings;
 import com.kingsrook.qqq.backend.core.context.QContext;
@@ -45,6 +46,115 @@ import static org.junit.jupiter.api.Assertions.*;
  *******************************************************************************/
 class SharedRedisSessionStoreProviderIT
 {
+   /***************************************************************************
+    ** Observed replicated sessions and revocations survive controlled promotion.
+    ** This does not claim survival of writes lost before asynchronous replication.
+    ***************************************************************************/
+   @Test
+   void replicatedSessionsAndRevocationsSurviveControlledPromotion() throws Exception
+   {
+      QInstance original = QContext.getQInstance();
+      try(var network = org.testcontainers.containers.Network.newNetwork();
+          var primary = new GenericContainer<>("redis:7.4-alpine").withNetwork(network).withNetworkAliases("primary").withExposedPorts(6379);
+          var replica = new GenericContainer<>("redis:7.4-alpine").withNetwork(network).withExposedPorts(6379)
+             .withCommand("redis-server", "--replicaof", "primary", "6379"))
+      {
+         primary.start();
+         replica.start();
+         FixtureEndpoint.attachToDefaultBridgeWhenInsideContainer(primary);
+         FixtureEndpoint.attachToDefaultBridgeWhenInsideContainer(replica);
+         QInstance first = host(primary, "promotion", true);
+         QInstance second = host(replica, "promotion", false);
+         QInstance third = host(replica, "promotion", true);
+         var firstRuntime = new RedisRuntimeService();
+         var secondRuntime = new RedisRuntimeService();
+         var thirdRuntime = new RedisRuntimeService();
+         try
+         {
+            firstRuntime.start(first);
+            secondRuntime.start(second);
+            thirdRuntime.start(third);
+            var a = QSessionStoreQBitContext.getProvider(first);
+            var b = QSessionStoreQBitContext.getProvider(second);
+            var c = QSessionStoreQBitContext.getProvider(third);
+            a.store("active", new QSession().withValue("owner", "alice"), Duration.ofSeconds(60));
+            a.store("revoked", new QSession().withValue("owner", "bob"), Duration.ofSeconds(60));
+            assertTimeoutPreemptively(Duration.ofSeconds(15), () ->
+            {
+               while(true)
+               {
+                  try
+                  {
+                     if(b.load("revoked").isPresent())
+                     {
+                        break;
+                     }
+                  }
+                  catch(redis.clients.jedis.exceptions.JedisConnectionException initialSync)
+                  {
+                     // Initial replica loading can temporarily block reads; the outer deadline stays bounded.
+                  }
+                  Thread.sleep(25);
+               }
+            });
+            assertThrows(RuntimeException.class, () -> b.store("replica-write", new QSession(), null));
+            a.remove("revoked");
+            // Seeing a later write proves this test's deletion reached the replica.
+            a.store("barrier", new QSession(), Duration.ofSeconds(60));
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
+            {
+               while(b.load("barrier").isEmpty())
+               {
+                  Thread.sleep(25);
+               }
+            });
+            assertTrue(b.load("revoked").isEmpty());
+            primary.stop();
+            assertThrows(RuntimeException.class, () -> a.load("active"));
+            var promoted = replica.execInContainer("redis-cli", "REPLICAOF", "NO", "ONE");
+            assertEquals(0, promoted.getExitCode());
+            assertEquals("OK", promoted.getStdout().trim());
+            assertEquals("alice", b.load("active").orElseThrow().getValue("owner"));
+            assertTrue(c.loadAndTouch("revoked").isEmpty());
+            c.touch("revoked");
+            assertTrue(b.load("revoked").isEmpty());
+            b.store("new", new QSession().withValue("owner", "carol"), Duration.ofSeconds(1));
+            assertEquals("carol", c.loadAndTouch("new").orElseThrow().getValue("owner"));
+            var namespace = new RedisNamespace("test", "promotion", "authentication", "session-store");
+            var client = RedisRuntimeService.connection(second, "sessions").client();
+            assertTrue(client.pttl(namespace.key(SessionCodec.key("new"))) > 20000);
+            c.remove("active");
+            assertTrue(b.load("active").isEmpty());
+            b.store("expires", new QSession(), Duration.ofMillis(200));
+            assertTimeoutPreemptively(Duration.ofSeconds(3), () ->
+            {
+               while(b.load("expires").isPresent())
+               {
+                  Thread.sleep(25);
+               }
+            });
+            c.touch("expires");
+            assertTrue(c.loadAndTouch("expires").isEmpty());
+         }
+         finally
+         {
+            for(var runtime : List.of(firstRuntime, secondRuntime, thirdRuntime))
+            {
+               runtime.stop();
+               runtime.afterApplicationStop();
+            }
+            for(var instance : List.of(first, second, third))
+            {
+               QSessionStoreQBitContext.clear(instance);
+               QSessionStoreRegistry.getInstance(instance).clear();
+            }
+            QContext.setQInstance(original);
+         }
+      }
+   }
+
+
+
    /***************************************************************************
     ** Separate nodes share one app's sessions while other apps remain isolated.
     ***************************************************************************/
@@ -85,10 +195,11 @@ class SharedRedisSessionStoreProviderIT
             var client = RedisRuntimeService.connection(first, "sessions").client();
             a.store("sliding", new QSession(), Duration.ofSeconds(1));
             assertTrue(a.loadAndTouch("sliding").isPresent());
-            assertTrue(client.pttl(scope.key("sliding")) > 20000);
+            assertTrue(client.pttl(scope.key(SessionCodec.key("sliding"))) > 20000);
+            assertEquals(-2L, client.pttl(scope.key("sliding")), "the raw session id must never be a Redis key");
             a.store("fixed", new QSession(), Duration.ofMillis(200));
             assertTrue(b.loadAndTouch("fixed").isPresent());
-            assertTrue(client.pttl(scope.key("fixed")) <= 200);
+            assertTrue(client.pttl(scope.key(SessionCodec.key("fixed"))) <= 200);
             long deadline = System.nanoTime() + Duration.ofSeconds(3).toNanos();
             while(b.load("fixed").isPresent() && System.nanoTime() < deadline)
             {
@@ -100,7 +211,7 @@ class SharedRedisSessionStoreProviderIT
             assertThrows(IllegalArgumentException.class,
                () -> a.store("large", new QSession().withValue("large", "x".repeat(70000)), null));
             RedisAccess.cache(first, "sessions", scope, 65536)
-               .put("broken", "test-secret-not-json".getBytes(java.nio.charset.StandardCharsets.UTF_8), Duration.ofSeconds(5));
+               .put(SessionCodec.key("broken"), "test-secret-not-json".getBytes(java.nio.charset.StandardCharsets.UTF_8), Duration.ofSeconds(5));
             var malformed = assertThrows(IllegalStateException.class, () -> a.load("broken"));
             assertFalse(malformed.toString().contains("test-secret"));
             assertNull(malformed.getCause());
@@ -426,7 +537,7 @@ class SharedRedisSessionStoreProviderIT
       instance.addTable(new com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData().withName("record").withBackendName("memory").withPrimaryKeyField("id")
          .withField(new com.kingsrook.qqq.backend.core.model.metadata.fields.QFieldMetaData("id", com.kingsrook.qqq.backend.core.model.metadata.fields.QFieldType.INTEGER)));
       new RedisQBitProducer().withQBitConfig(new RedisQBitConfig().withConnection("sessions",
-         new RedisConnectionConfig().withHost(redis.getHost()).withPort(redis.getMappedPort(6379))
+         new RedisConnectionConfig().withHost(FixtureEndpoint.host(redis)).withPort(FixtureEndpoint.port(redis))
             .withTls(false).withSocketTimeoutMillis(300).withConnectionTimeoutMillis(300)))
          .produce(instance);
       new QSessionStoreQBitProducer().withConfig(new QSessionStoreQBitConfig()

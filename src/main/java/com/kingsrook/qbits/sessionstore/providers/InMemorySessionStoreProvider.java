@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import com.kingsrook.qbits.sessionstore.QSessionStoreProviderInterface;
 import com.kingsrook.qbits.sessionstore.QSessionStoreQBitConfig;
+import com.kingsrook.qbits.sessionstore.SessionCodec;
 import com.kingsrook.qqq.backend.core.logging.QLogger;
 import com.kingsrook.qqq.backend.core.model.session.QSession;
 import static com.kingsrook.qqq.backend.core.logging.LogUtils.logPair;
@@ -52,6 +53,24 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
       boolean isExpired()
       {
          return Instant.now().isAfter(expiresAt);
+      }
+   }
+
+
+
+   /***************************************************************************
+    ** A request that mutates its session must not change what another request
+    ** will load, so the store holds and returns copies.
+    ***************************************************************************/
+   private static QSession copy(QSession session)
+   {
+      try
+      {
+         return session.clone();
+      }
+      catch(CloneNotSupportedException e)
+      {
+         throw new IllegalStateException("Session cannot be copied", e);
       }
    }
 
@@ -99,8 +118,8 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
    {
       Duration effectiveTtl = ttl != null ? ttl : defaultTtl;
       Instant expiresAt = Instant.now().plus(effectiveTtl);
-      cache.put(sessionUuid, new CachedSession(session, expiresAt));
-      LOG.debug("Stored session", logPair("sessionUuid", sessionUuid), logPair("expiresAt", expiresAt));
+      cache.put(sessionUuid, new CachedSession(copy(session), expiresAt));
+      LOG.debug("Stored session", logPair("session", SessionCodec.logTag(sessionUuid)), logPair("expiresAt", expiresAt));
    }
 
 
@@ -120,11 +139,11 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
       if(cached.isExpired())
       {
          cache.remove(sessionUuid);
-         LOG.debug("Session expired", logPair("sessionUuid", sessionUuid));
+         LOG.debug("Session expired", logPair("session", SessionCodec.logTag(sessionUuid)));
          return Optional.empty();
       }
 
-      return Optional.of(cached.session());
+      return Optional.of(copy(cached.session()));
    }
 
 
@@ -136,7 +155,7 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
    public void remove(String sessionUuid)
    {
       cache.remove(sessionUuid);
-      LOG.debug("Removed session", logPair("sessionUuid", sessionUuid));
+      LOG.debug("Removed session", logPair("session", SessionCodec.logTag(sessionUuid)));
    }
 
 
@@ -152,7 +171,7 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
       {
          Instant newExpiresAt = Instant.now().plus(defaultTtl);
          cache.put(sessionUuid, new CachedSession(cached.session(), newExpiresAt));
-         LOG.debug("Touched session", logPair("sessionUuid", sessionUuid), logPair("newExpiresAt", newExpiresAt));
+         LOG.debug("Touched session", logPair("session", SessionCodec.logTag(sessionUuid)), logPair("newExpiresAt", newExpiresAt));
       }
    }
 
@@ -184,7 +203,7 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
       if(cached.isExpired())
       {
          cache.remove(sessionUuid);
-         LOG.debug("Session expired", logPair("sessionUuid", sessionUuid));
+         LOG.debug("Session expired", logPair("session", SessionCodec.logTag(sessionUuid)));
          return Optional.empty();
       }
 
@@ -193,9 +212,9 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
       //////////////////////////////////////////////////////////////////////
       Instant newExpiresAt = Instant.now().plus(defaultTtl);
       cache.put(sessionUuid, new CachedSession(cached.session(), newExpiresAt));
-      LOG.debug("Loaded and touched session", logPair("sessionUuid", sessionUuid), logPair("newExpiresAt", newExpiresAt));
+      LOG.debug("Loaded and touched session", logPair("session", SessionCodec.logTag(sessionUuid)), logPair("newExpiresAt", newExpiresAt));
 
-      return Optional.of(cached.session());
+      return Optional.of(copy(cached.session()));
    }
 
 
