@@ -27,10 +27,10 @@ import com.kingsrook.qbits.redis.api.RedisCache;
 import com.kingsrook.qbits.redis.api.RedisNamespace;
 import com.kingsrook.qbits.sessionstore.QSessionStoreProviderInterface;
 import com.kingsrook.qbits.sessionstore.QSessionStoreQBitConfig;
+import com.kingsrook.qbits.sessionstore.SessionCodec;
 import com.kingsrook.qbits.sessionstore.SharedRedisSessionStoreSettings;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
 import com.kingsrook.qqq.backend.core.model.session.QSession;
-import com.kingsrook.qqq.backend.core.utils.JsonUtils;
 
 
 /*******************************************************************************
@@ -115,7 +115,7 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
    @Override
    public void store(String id, QSession session, Duration ttl)
    {
-      cache().put(id, JsonUtils.toJson(Objects.requireNonNull(session)).getBytes(StandardCharsets.UTF_8), validTtl(ttl == null ? defaultTtl : ttl));
+      cache().put(SessionCodec.key(id), SessionCodec.encode(id, Objects.requireNonNull(session)).getBytes(StandardCharsets.UTF_8), validTtl(ttl == null ? defaultTtl : ttl));
    }
 
 
@@ -126,7 +126,7 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
    @Override
    public Optional<QSession> load(String id)
    {
-      return decode(cache().get(id));
+      return decode(id, cache().get(SessionCodec.key(id)));
    }
 
 
@@ -137,7 +137,7 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
    @Override
    public void remove(String id)
    {
-      cache().remove(id);
+      cache().remove(SessionCodec.key(id));
    }
 
 
@@ -148,7 +148,7 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
    @Override
    public void touch(String id)
    {
-      cache().touch(id, defaultTtl);
+      cache().touch(SessionCodec.key(id), defaultTtl);
    }
 
 
@@ -159,7 +159,8 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
    @Override
    public Optional<QSession> loadAndTouch(String id)
    {
-      return decode(sliding ? cache().getAndTouch(id, defaultTtl) : cache().get(id));
+      String key = SessionCodec.key(id);
+      return decode(id, sliding ? cache().getAndTouch(key, defaultTtl) : cache().get(key));
    }
 
 
@@ -167,7 +168,7 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
    /***************************************************************************
     ** Bound decoded payloads and never include session contents in error messages.
     ***************************************************************************/
-   private Optional<QSession> decode(Optional<byte[]> value)
+   private Optional<QSession> decode(String id, Optional<byte[]> value)
    {
       return value.map(bytes ->
       {
@@ -177,7 +178,7 @@ public final class SharedRedisSessionStoreProvider implements QSessionStoreProvi
          }
          try
          {
-            return Objects.requireNonNull(JsonUtils.toObject(new String(bytes, StandardCharsets.UTF_8), QSession.class));
+            return Objects.requireNonNull(SessionCodec.decode(id, new String(bytes, StandardCharsets.UTF_8)));
          }
          catch(IOException | RuntimeException e)
          {

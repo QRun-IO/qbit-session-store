@@ -110,7 +110,7 @@ class TableBasedSessionStoreProviderIT
          conn.createStatement().execute("""
             CREATE TABLE `storedSession` (
                `id` INTEGER AUTO_INCREMENT PRIMARY KEY,
-               `sessionUuid` VARCHAR(36) NOT NULL UNIQUE,
+               `sessionUuid` VARCHAR(64) NOT NULL UNIQUE,
                `userId` VARCHAR(255),
                `sessionData` TEXT,
                `expiresAt` TIMESTAMP NOT NULL,

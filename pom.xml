@@ -125,6 +125,11 @@
          <artifactId>qqq-backend-module-rdbms</artifactId>
          <scope>test</scope>
       </dependency>
+      <dependency>
+         <groupId>com.kingsrook.qqq</groupId>
+         <artifactId>qqq-backend-module-postgres</artifactId>
+         <scope>test</scope>
+      </dependency>
 
       <dependency>
          <groupId>com.h2database</groupId>
@@ -180,6 +185,8 @@
                   <exclude>**/*IntegrationTest.java</exclude>
                   <exclude>**/*IT.java</exclude>
                </excludes>
+               <!-- PostgreSQL instants (TableBasedSessionStorePostgresIT) are only correct under a UTC JVM -->
+               <argLine>-Duser.timezone=UTC</argLine>
             </configuration>
          </plugin>
          <plugin>
