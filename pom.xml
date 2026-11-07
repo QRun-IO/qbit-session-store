@@ -26,16 +26,16 @@
       <!-- Published QQQ 4.1 core. 4.1.0-RC.22 is the first release-line core that carries
            QSessionStoreRegistry.getInstance(QInstance) and clearIfSame, which the
            application-scoped SHARED_REDIS provider requires (RC.21 and earlier do not compile). -->
-      <qqq.version>4.1.0-RC.22</qqq.version>
+      <qqq.version>4.1.0-RC.26</qqq.version>
       <!-- Published qbit-redis release candidate whose public api (RedisAccess, RedisCache,
            RedisNamespace) the SHARED_REDIS provider is built against. -->
-      <qbit-redis.version>0.1.0-RC.1</qbit-redis.version>
+      <qbit-redis.version>0.2.0-RC.1</qbit-redis.version>
    </properties>
 
    <parent>
       <groupId>com.kingsrook</groupId>
       <artifactId>qbit-build-parent</artifactId>
-      <version>1.4.0</version>
+      <version>2.2.1</version>
    </parent>
 
    <groupId>com.kingsrook.qbits</groupId>
