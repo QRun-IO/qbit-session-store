@@ -20,9 +20,9 @@ import java.time.Duration;
 import java.util.Optional;
 import com.kingsrook.qbits.sessionstore.QSessionStoreProviderInterface;
 import com.kingsrook.qbits.sessionstore.QSessionStoreQBitConfig;
+import com.kingsrook.qbits.sessionstore.SessionCodec;
 import com.kingsrook.qqq.backend.core.logging.QLogger;
 import com.kingsrook.qqq.backend.core.model.session.QSession;
-import com.kingsrook.qqq.backend.core.utils.JsonUtils;
 import com.kingsrook.qqq.backend.core.utils.StringUtils;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
@@ -82,7 +82,7 @@ public class RedisSessionStoreProvider implements QSessionStoreProviderInterface
     ***************************************************************************/
    private String buildKey(String sessionUuid)
    {
-      return keyPrefix + sessionUuid;
+      return keyPrefix + SessionCodec.key(sessionUuid);
    }
 
 
@@ -97,14 +97,14 @@ public class RedisSessionStoreProvider implements QSessionStoreProviderInterface
       {
          Duration effectiveTtl = ttl != null ? ttl : defaultTtl;
          String key = buildKey(sessionUuid);
-         String sessionJson = JsonUtils.toJson(session);
+         String sessionJson = SessionCodec.encode(sessionUuid, session);
 
          jedis.setex(key, effectiveTtl.toSeconds(), sessionJson);
-         LOG.debug("Stored session in Redis", logPair("sessionUuid", sessionUuid), logPair("ttlSeconds", effectiveTtl.toSeconds()));
+         LOG.debug("Stored session in Redis", logPair("session", SessionCodec.logTag(sessionUuid)), logPair("ttlSeconds", effectiveTtl.toSeconds()));
       }
       catch(Exception e)
       {
-         LOG.warn("Failed to store session in Redis", logPair("sessionUuid", sessionUuid), e);
+         LOG.warn("Failed to store session in Redis", logPair("session", SessionCodec.logTag(sessionUuid)), e);
       }
    }
 
@@ -126,12 +126,12 @@ public class RedisSessionStoreProvider implements QSessionStoreProviderInterface
             return Optional.empty();
          }
 
-         QSession session = JsonUtils.toObject(sessionJson, QSession.class);
+         QSession session = SessionCodec.decode(sessionUuid, sessionJson);
          return Optional.of(session);
       }
       catch(Exception e)
       {
-         LOG.warn("Failed to load session from Redis", logPair("sessionUuid", sessionUuid), e);
+         LOG.warn("Failed to load session from Redis", logPair("session", SessionCodec.logTag(sessionUuid)), e);
          return Optional.empty();
       }
    }
@@ -148,11 +148,11 @@ public class RedisSessionStoreProvider implements QSessionStoreProviderInterface
       {
          String key = buildKey(sessionUuid);
          jedis.del(key);
-         LOG.debug("Removed session from Redis", logPair("sessionUuid", sessionUuid));
+         LOG.debug("Removed session from Redis", logPair("session", SessionCodec.logTag(sessionUuid)));
       }
       catch(Exception e)
       {
-         LOG.warn("Failed to remove session from Redis", logPair("sessionUuid", sessionUuid), e);
+         LOG.warn("Failed to remove session from Redis", logPair("session", SessionCodec.logTag(sessionUuid)), e);
       }
    }
 
@@ -168,11 +168,11 @@ public class RedisSessionStoreProvider implements QSessionStoreProviderInterface
       {
          String key = buildKey(sessionUuid);
          jedis.expire(key, defaultTtl.toSeconds());
-         LOG.debug("Touched session in Redis", logPair("sessionUuid", sessionUuid), logPair("newTtlSeconds", defaultTtl.toSeconds()));
+         LOG.debug("Touched session in Redis", logPair("session", SessionCodec.logTag(sessionUuid)), logPair("newTtlSeconds", defaultTtl.toSeconds()));
       }
       catch(Exception e)
       {
-         LOG.warn("Failed to touch session in Redis", logPair("sessionUuid", sessionUuid), e);
+         LOG.warn("Failed to touch session in Redis", logPair("session", SessionCodec.logTag(sessionUuid)), e);
       }
    }
 
@@ -229,13 +229,13 @@ public class RedisSessionStoreProvider implements QSessionStoreProviderInterface
             return Optional.empty();
          }
 
-         QSession session = JsonUtils.toObject(sessionJson, QSession.class);
-         LOG.debug("Loaded and touched session in Redis", logPair("sessionUuid", sessionUuid), logPair("newTtlSeconds", defaultTtl.toSeconds()));
+         QSession session = SessionCodec.decode(sessionUuid, sessionJson);
+         LOG.debug("Loaded and touched session in Redis", logPair("session", SessionCodec.logTag(sessionUuid)), logPair("newTtlSeconds", defaultTtl.toSeconds()));
          return Optional.of(session);
       }
       catch(Exception e)
       {
-         LOG.warn("Failed to load and touch session in Redis", logPair("sessionUuid", sessionUuid), e);
+         LOG.warn("Failed to load and touch session in Redis", logPair("session", SessionCodec.logTag(sessionUuid)), e);
          return Optional.empty();
       }
    }
