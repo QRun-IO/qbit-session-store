@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2024 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Copyright 2024 Kingsrook, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.kingsrook.qbits.sessionstore.providers;
 
 
@@ -51,6 +57,9 @@ class TableBasedSessionStoreProviderIT
 
 
 
+   /***************************************************************************
+    ** Configure the table-backed provider against an isolated H2 database.
+    ***************************************************************************/
    @BeforeEach
    void setUp() throws Exception
    {
@@ -129,6 +138,9 @@ class TableBasedSessionStoreProviderIT
 
 
 
+   /***************************************************************************
+    ** Release the database and clear the session context.
+    ***************************************************************************/
    @AfterEach
    void tearDown() throws Exception
    {

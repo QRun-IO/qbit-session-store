@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2024 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Copyright 2024 Kingsrook, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.kingsrook.qbits.sessionstore.providers;
 
 
@@ -50,6 +56,9 @@ public class InMemorySessionStoreProvider implements QSessionStoreProviderInterf
     ***************************************************************************/
    private record CachedSession(QSession session, Instant expiresAt)
    {
+      /***************************************************************************
+       ** Return whether the cached session is past its expiration instant.
+       ***************************************************************************/
       boolean isExpired()
       {
          return Instant.now().isAfter(expiresAt);

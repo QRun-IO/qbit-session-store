@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2024 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Copyright 2024 Kingsrook, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.kingsrook.qbits.sessionstore.processes;
 
 
@@ -43,6 +49,9 @@ class CleanExpiredSessionsStepTest
 
 
 
+   /***************************************************************************
+    ** Register a fresh in-memory provider for the cleanup step.
+    ***************************************************************************/
    @BeforeEach
    void setUp()
    {
@@ -57,6 +66,9 @@ class CleanExpiredSessionsStepTest
 
 
 
+   /***************************************************************************
+    ** Reset shared session registration between tests.
+    ***************************************************************************/
    @AfterEach
    void tearDown()
    {
@@ -87,7 +99,7 @@ class CleanExpiredSessionsStepTest
     ** Test running cleanup with provider configured.
     ***************************************************************************/
    @Test
-   void testRun_withProvider() throws QException
+   void testRun_withProvider() throws QException, InterruptedException
    {
       // Add some sessions
       String uuid1 = UUID.randomUUID().toString();
@@ -96,7 +108,7 @@ class CleanExpiredSessionsStepTest
       provider.store(uuid2, createTestSession(uuid2), Duration.ofHours(1));
 
       // Wait for first to expire
-      try { Thread.sleep(50); } catch (InterruptedException e) { }
+      Thread.sleep(50);
 
       RunBackendStepInput input = new RunBackendStepInput();
       RunBackendStepOutput output = new RunBackendStepOutput();

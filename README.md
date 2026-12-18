@@ -8,6 +8,8 @@ Every QQQ request authenticates and builds a `QSession` containing security keys
 
 ## Project Status
 
+**Local candidate `0.3.0-RC.1`** requires Java 21, QQQ `4.3.0-RC.1` and QBit build parent and guardrails `3.0.0-RC.1`. Install these artifacts locally or use an isolated staging repository. The pinned Gitea Maven workflow runs with publication disabled. Install `qbit-redis:0.3.0-RC.1` before building Session Store.
+
 **0.1.0** is the first published release line (release candidates publish as
 `0.1.0-RC.N`). API may change before 1.0. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -15,6 +17,7 @@ Every QQQ request authenticates and builds a `QSession` containing security keys
 
 | qbit-session-store | QQQ core (`qqq-bom-pom`) | qbit-redis (optional, `SHARED_REDIS` only) |
 |--------------------|--------------------------|--------------------------------------------|
+| 0.3.0-RC.1 (local) | 4.3.0-RC.1 | 0.3.0-RC.1 |
 | 0.1.0 line         | 4.1.0-RC.22 or later 4.1 | 0.1.0-RC.1 or later 0.1                    |
 
 The `SHARED_REDIS` provider and application-scoped registration call
@@ -243,23 +246,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## Releasing
 
-Versions are computed by the shared `KofTwentyTwo/ci-workflows` Maven workflow
-(`.gitea/workflows/build.yaml`) from what is pushed; the `revision` property on
-`develop` stays `0.1.0-SNAPSHOT` and is never hand-edited for a release.
-
-| Push                       | Published version        | Side effects                                                  |
-|----------------------------|--------------------------|---------------------------------------------------------------|
-| `develop`                  | `0.1.0-SNAPSHOT`         | none                                                          |
-| branch `release/0.1`       | `0.1.0-RC.1`, `RC.2`, .. | commits "Bump version to X [skip ci]" to the branch, tags `vX` |
-| tag `v0.1.0`               | `0.1.0`                  | pushes the version bump to `main`                             |
-| tag `publish-<name>`       | `0.1.0-<feature>-<sha>-SNAPSHOT` | none                                                  |
-
-To cut the first release: merge this release preparation into `develop`, create
-`release/0.1` from `develop` and push it (publishes `0.1.0-RC.1`), qualify the
-candidate, then tag the bumped `release/0.1` head `v0.1.0` and push the tag
-(publishes `0.1.0`). Merge `release/0.1` back into `develop`; the workflow then
-advances `develop` to `0.2.0-SNAPSHOT`. Record the date in `CHANGELOG.md` when
-tagging. GitHub is a read-only shadow; never push there.
+The candidate uses `.gitea/workflows/build.yaml` with `publish: false`.
+Verify Redis before Session Store, then run `mvn clean verify` with Docker available
+for integration tests. Publication requires a separately qualified Gitea release workflow.
 
 ## License
 
@@ -269,3 +258,12 @@ Launcher acceptance covers normal shutdown, failure of a later runtime, and Redi
 authentication failure before session-runtime startup followed by retry. In that
 early failure case no Redis pool is published; the weak pre-start registration
 remains configured but cannot execute session operations until Redis starts.
+
+## Build, install and use the QQQ 4.3 candidate
+
+Use Java 21. Make sure Maven can resolve QQQ 4.3.0-RC.1, qbit-build-parent 3.0.0-RC.1 and any required sibling QBits.
+Run `mvn -B install` from the repository root to test and install the candidate locally.
+Add `com.kingsrook.qbits:qbit-session-store:0.3.0-RC.1` to a test application. The entry point is `com.kingsrook.qbits.sessionstore.QSessionStoreQBitProducer`.
+
+The release target is the Product tier of KofTwentyTwo standards 1.2.1. Certification is pending.
+See [contribution guidelines](CONTRIBUTING.md) and [security reporting and support](SECURITY.md).

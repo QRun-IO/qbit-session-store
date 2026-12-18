@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0-RC.1] - Local candidate
+
+Build with QQQ `4.3.0-RC.1` and QBit parent `3.0.0-RC.1`. Use shared Checkstyle 14 and architecture checks. Use optional Redis `0.3.0-RC.1` for `SHARED_REDIS`. The dependency rule permits only the Redis API package.
+
 ## [Unreleased] - 0.1.0
 
 First published release. Version numbers are assigned by the shared Gitea

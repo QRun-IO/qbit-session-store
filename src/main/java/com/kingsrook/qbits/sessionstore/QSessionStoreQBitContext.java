@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2024 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Copyright 2024 Kingsrook, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.kingsrook.qbits.sessionstore;
 
 
@@ -144,6 +150,9 @@ public class QSessionStoreQBitContext
       CONFIGS.remove(instance);
       PROVIDERS.remove(instance);
    }
+
+
+
    /***************************************************************************
     ** Clear shutdown registrations only if they still belong to this provider.
     ***************************************************************************/

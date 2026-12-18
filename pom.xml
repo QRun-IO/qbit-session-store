@@ -18,24 +18,22 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 
    <properties>
-      <revision>0.3.0-SNAPSHOT</revision>
+      <qbit.guardrails.strictUiApiRoutes>true</qbit.guardrails.strictUiApiRoutes>
+      <revision>0.3.0-RC.1</revision>
       <maven.compiler.source>21</maven.compiler.source>
       <maven.compiler.target>21</maven.compiler.target>
       <argLine></argLine>
       <jedis.version>7.2.0</jedis.version>
-      <!-- Published QQQ 4.1 core. 4.1.0-RC.22 is the first release-line core that carries
-           QSessionStoreRegistry.getInstance(QInstance) and clearIfSame, which the
-           application-scoped SHARED_REDIS provider requires (RC.21 and earlier do not compile). -->
-      <qqq.version>4.1.0-RC.40</qqq.version>
-      <!-- Published qbit-redis release candidate whose public api (RedisAccess, RedisCache,
-           RedisNamespace) the SHARED_REDIS provider is built against. -->
-      <qbit-redis.version>0.2.0-RC.2</qbit-redis.version>
+      <qbit-redis.version>0.3.0-RC.1</qbit-redis.version>
+      <!-- Only the shared Redis provider uses the optional Redis API. -->
+      <qbit.guardrails.allowedQbitArtifacts>com.kingsrook.qbits:qbit-redis</qbit.guardrails.allowedQbitArtifacts>
+      <qbit.guardrails.allowedApiPackages>com.kingsrook.qbits.redis.api</qbit.guardrails.allowedApiPackages>
    </properties>
 
    <parent>
       <groupId>com.kingsrook</groupId>
       <artifactId>qbit-build-parent</artifactId>
-      <version>2.3.0-RC.1</version>
+      <version>3.0.0-RC.1</version>
    </parent>
 
    <groupId>com.kingsrook.qbits</groupId>
@@ -74,25 +72,6 @@
       <tag>HEAD</tag>
    </scm>
 
-   <dependencyManagement>
-      <dependencies>
-         <dependency>
-            <groupId>org.junit</groupId>
-            <artifactId>junit-bom</artifactId>
-            <version>5.10.0</version>
-            <type>pom</type>
-            <scope>import</scope>
-         </dependency>
-         <dependency>
-            <groupId>com.kingsrook.qqq</groupId>
-            <artifactId>qqq-bom-pom</artifactId>
-            <version>${qqq.version}</version>
-            <type>pom</type>
-            <scope>import</scope>
-         </dependency>
-      </dependencies>
-   </dependencyManagement>
-
    <dependencies>
       <dependency>
          <groupId>com.kingsrook.qqq</groupId>
@@ -118,7 +97,6 @@
       <dependency>
          <groupId>com.kingsrook.qqq</groupId>
          <artifactId>qqq-middleware-javalin</artifactId>
-         <version>${qqq.version}</version>
          <scope>test</scope>
       </dependency>
       <dependency>
@@ -142,7 +120,6 @@
       <dependency>
          <groupId>org.junit.jupiter</groupId>
          <artifactId>junit-jupiter</artifactId>
-         <version>5.10.0</version>
          <scope>test</scope>
       </dependency>
 
@@ -192,8 +169,11 @@
             <!-- Run integration tests with failsafe -->
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
-            <version>3.1.2</version>
+            <version>3.5.6</version>
             <configuration>
+               <systemPropertyVariables>
+                  <qqq.uiApi.strictRoutes>${qbit.guardrails.strictUiApiRoutes}</qqq.uiApi.strictRoutes>
+               </systemPropertyVariables>
                <includes>
                   <include>**/*IntegrationTest.java</include>
                   <include>**/*IT.java</include>
@@ -207,29 +187,6 @@
                   <goals>
                      <goal>integration-test</goal>
                      <goal>verify</goal>
-                  </goals>
-               </execution>
-            </executions>
-         </plugin>
-         <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-checkstyle-plugin</artifactId>
-            <version>3.6.0</version>
-            <configuration>
-               <configLocation>checkstyle/config.xml</configLocation>
-               <consoleOutput>true</consoleOutput>
-               <failsOnError>true</failsOnError>
-               <sourceDirectories>
-                  <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
-                  <sourceDirectory>${project.build.testSourceDirectory}</sourceDirectory>
-               </sourceDirectories>
-            </configuration>
-            <executions>
-               <execution>
-                  <id>validate</id>
-                  <phase>validate</phase>
-                  <goals>
-                     <goal>check</goal>
                   </goals>
                </execution>
             </executions>
