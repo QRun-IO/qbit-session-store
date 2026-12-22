@@ -24,6 +24,8 @@ package com.kingsrook.qbits.sessionstore;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
 import com.kingsrook.qbits.sessionstore.metadata.CleanExpiredSessionsProcessMetaDataProducer;
 import com.kingsrook.qbits.sessionstore.metadata.StoredSessionTableMetaDataProducer;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
@@ -44,7 +46,7 @@ public class QSessionStoreQBitProducer implements QBitProducer
 
    public static final String GROUP_ID    = "com.kingsrook.qbits";
    public static final String ARTIFACT_ID = "qbit-session-store";
-   public static final String VERSION     = "0.1.0";
+   public static final String VERSION     = ResourceBundle.getBundle("com.kingsrook.qbits.sessionstore.artifact", Locale.ROOT).getString("version");
 
    private QSessionStoreQBitConfig config;
 

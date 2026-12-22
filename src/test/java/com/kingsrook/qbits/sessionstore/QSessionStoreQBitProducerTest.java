@@ -155,7 +155,7 @@ class QSessionStoreQBitProducerTest
    {
       assertThat(QSessionStoreQBitProducer.GROUP_ID).isEqualTo("com.kingsrook.qbits");
       assertThat(QSessionStoreQBitProducer.ARTIFACT_ID).isEqualTo("qbit-session-store");
-      assertThat(QSessionStoreQBitProducer.VERSION).isEqualTo("0.1.0");
+      assertThat(QSessionStoreQBitProducer.VERSION).isEqualTo(System.getProperty("qbit.expected.version"));
    }
 
    /***************************************************************************

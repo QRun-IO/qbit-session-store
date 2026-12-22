@@ -19,12 +19,12 @@
 
    <properties>
       <qbit.guardrails.strictUiApiRoutes>true</qbit.guardrails.strictUiApiRoutes>
-      <revision>0.3.0-RC.1</revision>
+      <revision>0.3.0</revision>
       <maven.compiler.source>21</maven.compiler.source>
       <maven.compiler.target>21</maven.compiler.target>
       <argLine></argLine>
       <jedis.version>7.2.0</jedis.version>
-      <qbit-redis.version>0.3.0-RC.1</qbit-redis.version>
+      <qbit-redis.version>0.3.0</qbit-redis.version>
       <!-- Only the shared Redis provider uses the optional Redis API. -->
       <qbit.guardrails.allowedQbitArtifacts>com.kingsrook.qbits:qbit-redis</qbit.guardrails.allowedQbitArtifacts>
       <qbit.guardrails.allowedApiPackages>com.kingsrook.qbits.redis.api</qbit.guardrails.allowedApiPackages>
@@ -33,7 +33,7 @@
    <parent>
       <groupId>com.kingsrook</groupId>
       <artifactId>qbit-build-parent</artifactId>
-      <version>3.0.0-RC.1</version>
+      <version>3.0.0</version>
    </parent>
 
    <groupId>com.kingsrook.qbits</groupId>
@@ -153,11 +153,23 @@
    </dependencies>
 
    <build>
+      <resources>
+         <resource>
+            <directory>src/main/version</directory>
+            <filtering>true</filtering>
+         </resource>
+         <resource>
+            <directory>src/main/resources</directory>
+         </resource>
+      </resources>
       <plugins>
          <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-surefire-plugin</artifactId>
             <configuration>
+               <systemPropertyVariables>
+                  <qbit.expected.version>${project.version}</qbit.expected.version>
+               </systemPropertyVariables>
                <!-- Exclude integration tests from unit test run -->
                <excludes>
                   <exclude>**/*IntegrationTest.java</exclude>

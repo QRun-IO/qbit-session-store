@@ -8,7 +8,7 @@ Every QQQ request authenticates and builds a `QSession` containing security keys
 
 ## Project Status
 
-**Local candidate `0.3.0-RC.1`** requires Java 21, QQQ `4.3.0-RC.1` and QBit build parent and guardrails `3.0.0-RC.1`. Install these artifacts locally or use an isolated staging repository. The pinned Gitea Maven workflow runs with publication disabled. Install `qbit-redis:0.3.0-RC.1` before building Session Store.
+**Build `0.3.0`** requires Java 21, QQQ `4.3.1` and QBit build parent and guardrails `3.0.0`. Install these artifacts locally or use an isolated staging repository. Install `qbit-redis:0.3.0` before building Session Store.
 
 **0.1.0** is the first published release line (release candidates publish as
 `0.1.0-RC.N`). API may change before 1.0. See [CHANGELOG.md](CHANGELOG.md).
@@ -17,7 +17,7 @@ Every QQQ request authenticates and builds a `QSession` containing security keys
 
 | qbit-session-store | QQQ core (`qqq-bom-pom`) | qbit-redis (optional, `SHARED_REDIS` only) |
 |--------------------|--------------------------|--------------------------------------------|
-| 0.3.0-RC.1 (local) | 4.3.0-RC.1 | 0.3.0-RC.1 |
+| 0.3.0 (local) | 4.3.1 | 0.3.0 |
 | 0.1.0 line         | 4.1.0-RC.22 or later 4.1 | 0.1.0-RC.1 or later 0.1                    |
 
 The `SHARED_REDIS` provider and application-scoped registration call
@@ -259,11 +259,11 @@ authentication failure before session-runtime startup followed by retry. In that
 early failure case no Redis pool is published; the weak pre-start registration
 remains configured but cannot execute session operations until Redis starts.
 
-## Build, install and use the QQQ 4.3 candidate
+## Build and install with QQQ 4.3.1
 
-Use Java 21. Make sure Maven can resolve QQQ 4.3.0-RC.1, qbit-build-parent 3.0.0-RC.1 and any required sibling QBits.
-Run `mvn -B install` from the repository root to test and install the candidate locally.
-Add `com.kingsrook.qbits:qbit-session-store:0.3.0-RC.1` to a test application. The entry point is `com.kingsrook.qbits.sessionstore.QSessionStoreQBitProducer`.
+Use Java 21. Make sure Maven can resolve QQQ 4.3.1, qbit-build-parent 3.0.0 and any required sibling QBits.
+Run `mvn -B install` from the repository root to test and install this version locally.
+Add `com.kingsrook.qbits:qbit-session-store:0.3.0` to a test application. The entry point is `com.kingsrook.qbits.sessionstore.QSessionStoreQBitProducer`.
 
 The release target is the Product tier of KofTwentyTwo standards 1.2.1. Certification is pending.
 See [contribution guidelines](CONTRIBUTING.md) and [security reporting and support](SECURITY.md).
